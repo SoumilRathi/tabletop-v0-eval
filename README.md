@@ -1,55 +1,67 @@
-# `tabletop_v0` Multi-Model Evaluation
+# `tabletop_v0` Model Evaluation
 
-Companion evaluation harness, raw episode logs, and rollout videos for the 5 new `tabletop_v0` tasks proposed for `google-deepmind/mujoco_playground`:
+This repository holds the evaluation script, episode logs, and rollout videos for five new `tabletop_v0` tasks proposed for `google-deepmind/mujoco_playground`.
 
-- `pick_in_clutter` — pick only the green cube from tight 4-sided clutter into the bowl.
-- `reverse_stack` — unstack a 3-cube tower (`red -> green -> blue`) and restack it in reverse order (`blue -> green -> red`).
-- `lift_over_wall` — move the green cube onto the plate without knocking over a 12 cm barrier wall.
-- `swap_containers` — swap a cube starting in the bowl and a banana starting on the plate (requires temporary staging).
-- `angled_usb_in_port` — plug a USB thumb drive into a horizontal socket rotated randomly by `±[18°, 45°]`.
+## Tasks
 
-All four models were evaluated on the 6-DoF i2rt **YAM** arm through the same direct-API loop (`eval_runner.py`), using the same prompt derived from `AGENT_PROMPT.md`, the same `calibration.png`, sanitized `obs.json` (ground-truth `success` stripped), `effort=medium` (each flagship's default), and `max_turns=10`. Deterministic seeds `0, 1` were used for the 3 original baselines and `0, 1, 2` for the 5 new tasks (**21 episodes per model, 84 episodes total**).
+- `pick_in_clutter`: Put only the green cube into the bowl while four distractor cubes box it in.
+- `reverse_stack`: Unstack a three-cube tower (red, green, blue) and restack it in reverse order.
+- `lift_over_wall`: Move the green cube onto the plate without knocking over a 12 cm wall.
+- `swap_containers`: Swap a cube starting in the bowl with a banana starting on the plate.
+- `angled_usb_in_port`: Plug a USB stick into a horizontal socket rotated by 18° to 45°.
 
----
+A scripted oracle solves every new task in simulation (`10/10` on the first four tasks, `19/20` on `angled_usb_in_port`).
+
+## Setup
+
+Each model runs on the YAM arm through `eval_runner.py`. All four models receive the same system prompt, camera calibration card, and annotated wrist-camera images. The runner strips ground-truth `success` from every observation.
+
+Each model runs at `effort=medium` with a 10-turn limit per episode. The benchmark runs 2 deterministic seeds on 3 existing tasks and 3 seeds on the 5 new tasks (21 episodes per model, 84 total).
 
 ## Results
 
-### Per-Task & Per-Seed Pass Rate (`s0, s1[, s2]`)
+### Pass Rate by Task
 
-| Task | `gemini-4-carbon` | `gemini-4-neon` | `claude-opus-5-5` | `gpt-6.2-astra` | Oracle (`yam`) |
-|---|---:|---:|---:|---:|---:|
-| `cube_in_bowl` *(baseline)* | **2/2** (`✓✓`, 1.0t) | **2/2** (`✓✓`, 1.0t) | **2/2** (`✓✓`, 2.0t) | **2/2** (`✓✓`, 1.0t) | 10/10 |
-| `stack3` *(baseline)* | **2/2** (`✓✓`, 4.0t) | **2/2** (`✓✓`, 4.0t) | **2/2** (`✓✓`, 3.5t) | 1/2 (`✓✗`, 4.0t) | 10/10 |
-| `usb_in_port` *(baseline)* | 1/2 (`✗✓`, 7.5t) | 1/2 (`✗✓`, 9.5t) | 0/2 (`✗✗`, 9.5t) | 1/2 (`✗✓`, 9.5t) | 10/10 |
-| `pick_in_clutter` *(new)* | **3/3** (`✓✓✓`, 2.7t) | **3/3** (`✓✓✓`, 3.7t) | **3/3** (`✓✓✓`, 3.7t) | **3/3** (`✓✓✓`, 4.0t) | 10/10 |
-| `reverse_stack` *(new)* | **3/3** (`✓✓✓`, 4.0t) | **3/3** (`✓✓✓`, 5.7t) | **3/3** (`✓✓✓`, 4.7t) | **3/3** (`✓✓✓`, 3.0t) | 10/10 |
-| `lift_over_wall` *(new)* | **3/3** (`✓✓✓`, 1.3t) | **3/3** (`✓✓✓`, 2.0t) | 2/3 (`✓✓✗`, 2.7t) | **3/3** (`✓✓✓`, 3.0t) | 10/10 |
-| `swap_containers` *(new)* | **3/3** (`✓✓✓`, 4.0t) | **3/3** (`✓✓✓`, 3.7t) | **3/3** (`✓✓✓`, 4.7t) | 2/3 (`✓✓✗`, 6.0t) | 10/10 |
-| `angled_usb_in_port` *(new)* | **1/3** (`✗✓✗`, 9.0t) | **1/3** (`✗✓✗`, 9.0t) | 0/3 (`✗✗✗`, 7.7t) | 0/3 (`✗✗✗`, 9.7t) | 19/20 |
-| **Overall (21 eps)** | **18/21 (85.7%)** | **18/21 (85.7%)** | **15/21 (71.4%)** | **15/21 (71.4%)** | — |
-| **New 5 Tasks (15 eps)** | **13/15 (86.7%)** | **13/15 (86.7%)** | **11/15 (73.3%)** | **11/15 (73.3%)** | — |
+| Task | Gemini 4 Carbon | Gemini 4 Neon | Claude Opus 5.5 | GPT-6.2 Astra |
+|---|---:|---:|---:|---:|
+| `cube_in_bowl` | 2/2 | 2/2 | 2/2 | 2/2 |
+| `stack3` | 2/2 | 2/2 | 2/2 | 1/2 |
+| `usb_in_port` | 1/2 | 1/2 | 0/2 | 1/2 |
+| `pick_in_clutter` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `reverse_stack` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `lift_over_wall` | 3/3 | 3/3 | 2/3 | 3/3 |
+| `swap_containers` | 3/3 | 3/3 | 3/3 | 2/3 |
+| `angled_usb_in_port` | 1/3 | 1/3 | 0/3 | 0/3 |
+| **Total** | **18/21 (85.7%)** | **18/21 (85.7%)** | **15/21 (71.4%)** | **15/21 (71.4%)** |
 
-### Success vs. Turns, Robot Motion Steps, Latency, and Cost
+### Efficiency and Cost
 
-| Model | Success | Avg Turns (all / solved) | Avg 50 Hz Sim Steps (all / solved) | Avg Wall Time | Grasp Fails | Parse Errs | Total Cost | Cost / Solve |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini-4-carbon` | **18/21 (85.7%)** | **4.2 / 3.4** | 976 / 920 | 461 s | **6** | 13 | $12.40 | $0.69 |
-| `gemini-4-neon` | **18/21 (85.7%)** | 4.8 / 4.1 | 1,027 / 1,026 | 165 s | 8 | 3 | $6.10 | $0.34 |
-| `claude-opus-5-5` | 15/21 (71.4%) | 4.8 / 3.6 | 1,203 / 956 | 84 s | 7 | **0** | **$4.05** | **$0.27** |
-| `gpt-6.2-astra` | 15/21 (71.4%) | 5.0 / 3.6 | **908 / 788** | **70 s** | 9 | **0** | $5.08 | $0.34 |
+| Model | Solved | Avg Turns (Solved) | Avg Execution Time (Solved) | Avg Wall Time | Total Cost | Cost per Solve |
+|---|---:|---:|---:|---:|---:|---:|
+| Gemini 4 Carbon | 18/21 | 3.4 | 18.4 s | 461 s | $12.40 | $0.69 |
+| Gemini 4 Neon | 18/21 | 4.1 | 20.5 s | 165 s | $6.10 | $0.34 |
+| Claude Opus 5.5 | 15/21 | 3.6 | 19.1 s | 84 s | $4.05 | $0.27 |
+| GPT-6.2 Astra | 15/21 | 3.6 | 15.8 s | 70 s | $5.08 | $0.34 |
 
-![Success vs Cost, Turns, and Robot Motion Steps](assets/eval_pareto.png)
+*Execution time measures simulated arm motion. Wall time includes model API latency.*
 
----
+![Success vs Cost, Turns, and Execution Time](assets/eval_pareto.png)
 
-## Key Observations
+## What Limits Current Models
 
-1. **Top-down tasks on YAM are mostly solved; horizontal 6-DoF insertion is the main failure cliff.** Across all four models, top-down multi-step tasks (`pick_in_clutter`, `reverse_stack`, `lift_over_wall`, `swap_containers`) reached 85–100% pass rates and mostly separated models by turn count, trajectory length, and cost. Horizontal insertion dropped sharply to **3/8 (37.5%)** on `usb_in_port` and **2/12 (16.7%)** on `angled_usb_in_port`.
-2. **Jaw-collar stop + premature `robot.done()` vs. emergent rear-pushing.** On `angled_usb_in_port`, every model aligned the drive with the rotated socket axis, but grasping near mid-body caused the fingers to stall against the white entrance collar at 1.5–3 cm depth. From the oblique overview camera, models often assumed insertion was complete and called `robot.done()` with 3–5 cm protruding. Both successful episodes (`gemini-4-carbon` s1 and `gemini-4-neon` s1) succeeded because the model released the jaws and pushed the rear end along the rotated socket axis with closed jaws.
-3. **180° wrist-fold thinking spirals on `gemini-4-carbon`.** On backward-pointing USB spawns (such as `usb_in_port` s0 and `angled_usb_in_port` s0), `gemini-4-carbon` attempted a two-step re-grasp across YAM's `[-90°, +90°]` wrist-fold seam and hit the 16k output-token cap inside internal thoughts multiple times (101k–105k thinking tokens per episode). `gemini-4-neon` matched Carbon's exact 18/21 pass rate at half the cost (`$6.10` vs `$12.40`) and 2.8× faster wall-clock latency (`165s` vs `461s`).
-4. **Non-USB failure examples:** `claude-opus-5-5` knocked the barrier flat on `lift_over_wall` s2; `gpt-6.2-astra` called `done()` on `stack3` s1 with green cantilevered ~1.5 cm off red's edge and timed out at 10 turns after 3 grasp failures on `swap_containers` s2.
+### Self-geometry and depth judgment (horizontal USB insertion)
 
----
+All four models solve top-down tasks at 85% to 100%. The 2 cm grid on the table gives clear coordinates from above, and nothing blocks the camera. Horizontal insertion is much harder: models pass `3/8` runs on `usb_in_port` and `2/12` on `angled_usb_in_port`.
+
+Two weaknesses cause almost every failure. First, the models rarely account for the width of their own fingers when picking up the USB stick. They hold it near the middle, so the fingers hit the edge of the port before the stick goes all the way in. Second, the models misjudge depth from a single angled camera. When a stick is only partly inside the port, every model repeatedly assumes it is plugged in and stops early.
+
+The only two passes on `angled_usb_in_port` (Gemini 4 Carbon and Gemini 4 Neon on seed 1) happened when the model noticed the stick was only halfway in. It let go, closed its fingers, and pushed the back end forward along the angle of the port.
+
+### Overthinking instead of taking a move (Carbon vs. Neon)
+
+Gemini 4 Carbon and Gemini 4 Neon solved the exact same 18 episodes. Carbon used fewer turns per solved episode (3.4 vs. 4.1), but cost twice as much ($12.40 vs. $6.10) and ran nearly three times slower (461 s vs. 165 s).
+
+Most of that extra cost came from three episodes where Carbon overthought its actions instead of taking the first step. In these episodes, the USB stick started facing backward. Because the wrist can turn only 90 degrees in either direction, turning the stick around takes two steps: place it down sideways, then pick it up again. Carbon tried to solve that geometry in its mind before moving the arm. In doing so, it went past the 16,384-token output limit 13 times without outputting any actions, spending over 100,000 reasoning tokens on single episodes.
 
 ## Sample Rollouts
 
@@ -57,38 +69,36 @@ All four models were evaluated on the 6-DoF i2rt **YAM** arm through the same di
   <tr>
     <td align="center" width="50%">
       <img src="assets/gifs/neon_angled_usb_s1_pass.gif" alt="Gemini 4 Neon angled_usb_in_port s1 pass"><br>
-      <b>Gemini 4 Neon — <code>angled_usb_in_port</code> s1 (PASS, 8 turns)</b><br>
-      Aligns to the rotated socket, releases, and pushes the rear end in with closed jaws.
+      <b>Gemini 4 Neon: <code>angled_usb_in_port</code> seed 1 (pass, 8 turns)</b><br>
+      Notices the USB stick is only halfway in, lets go, and pushes the back end forward with closed fingers.
     </td>
     <td align="center" width="50%">
       <img src="assets/gifs/astra_angled_usb_s2_fail.gif" alt="GPT-6.2 Astra angled_usb_in_port s2 fail"><br>
-      <b>GPT-6.2 Astra — <code>angled_usb_in_port</code> s2 (FAIL, 9 turns)</b><br>
-      Aligns with the socket mouth, stops at ~2 cm depth, and calls <code>done()</code> early.
+      <b>GPT-6.2 Astra: <code>angled_usb_in_port</code> seed 2 (fail, 9 turns)</b><br>
+      Lines up with the port, stops when the fingers hit the edge, and ends the episode early.
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="assets/gifs/carbon_pick_in_clutter_s0_pass.gif" alt="Gemini 4 Carbon pick_in_clutter s0 pass"><br>
-      <b>Gemini 4 Carbon — <code>pick_in_clutter</code> s0 (PASS, 3 turns)</b><br>
-      Clears two blocking cubes first, then picks only the green cube cleanly.
+      <b>Gemini 4 Carbon: <code>pick_in_clutter</code> seed 0 (pass, 3 turns)</b><br>
+      Clears two blocking cubes first, then places only the green cube in the bowl.
     </td>
     <td align="center" width="50%">
       <img src="assets/gifs/opus_lift_over_wall_s2_fail.gif" alt="Claude Opus 5.5 lift_over_wall s2 fail"><br>
-      <b>Claude Opus 5.5 — <code>lift_over_wall</code> s2 (FAIL, 4 turns)</b><br>
-      Knocks the barrier wall flat onto the plate during transit.
+      <b>Claude Opus 5.5: <code>lift_over_wall</code> seed 2 (fail, 4 turns)</b><br>
+      Knocks the barrier wall flat onto the plate while carrying the cube across.
     </td>
   </tr>
 </table>
 
----
+## Files and Reproduction
 
-## Files & Reproduction
+- `eval_runner.py`: Direct-API evaluation script for Google Gemini, Anthropic Messages, OpenAI Responses, and OpenRouter.
+- `results.jsonl`: Raw logs and per-turn thoughts for all 84 episodes.
+- `assets/`: Chart (`eval_pareto.png`) and sample rollout GIFs (`assets/gifs/`).
 
-- `eval_runner.py` — standalone direct-API runner supporting Google Gemini, Anthropic Messages, OpenAI Responses, and OpenRouter.
-- `results.jsonl` — raw per-episode metrics and per-turn `# Thought:` traces for all 84 episodes.
-- `assets/` — Pareto chart (`eval_pareto.png`) and compressed sample rollout GIFs.
-
-Run from a checkout of `mujoco_playground` (`feat/tabletop-v0-hard-tasks`) with `uv sync --extra real`:
+Run from a checkout of `mujoco_playground` (`feat/tabletop-v0-hard-tasks`) after `uv sync --extra real`:
 
 ```bash
 export GEMINI_API_KEY=...
