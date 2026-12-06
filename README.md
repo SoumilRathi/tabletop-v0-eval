@@ -4,7 +4,7 @@ This repository holds the evaluation script, episode logs, and rollout videos fo
 
 ## Tasks
 
-- `pick_in_clutter`: Put only the green cube into the bowl while four distractor cubes box it in.
+- `pick_in_clutter`: Put only the green cube into the bowl while four distractor cubes closely surround it.
 - `reverse_stack`: Unstack a three-cube tower (red, green, blue) and restack it in reverse order.
 - `lift_over_wall`: Move the green cube onto the plate without knocking over a 12 cm wall.
 - `swap_containers`: Swap a cube starting in the bowl with a banana starting on the plate.
